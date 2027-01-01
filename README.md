@@ -1,8 +1,8 @@
 # Deepanker Seth — essays and poetry
 
-A personal place to encounter writing, then settle into it. Complete titles make choosing immediate. Selected passages, material artwork and changing colour give each piece an atmosphere; the essay itself offers a quiet reading surface. On phones, a passage opens within its title's row before the artwork. Exploration is optional.
+A personal place to encounter writing, then settle into it. Complete titles make choosing immediate. Selected passages, material artwork and changing colour give each piece an atmosphere; the essay itself offers a quiet reading surface. On phones and narrow tablets, a passage opens within its title's row before the artwork. Exploration is optional.
 
-**This repository is the authoritative implementation.** `src/site` contains the public experience; there are no alternate versions to choose between. The `/classic` addresses remain as redirects to the same writing. The private writing room shares the reader's rendering and keeps drafts separate from published text.
+**This repository is the authoritative implementation.** `src/site` contains the public experience; there are no alternate versions to choose between. The homepage is the collection's browsing surface; essay pages have one native **All writing** link in the persistent reading controls, alongside next-piece navigation at the ending. The `/classic` addresses remain as redirects to the same writing. The private writing room shares the reader's rendering and keeps drafts separate from published text.
 
 Start here for setup and structure. [Artwork](docs/ARTWORK.md), [design learnings](docs/DESIGN-LEARNINGS.md), [release and recovery](docs/OPERATIONS.md), and [verification status](docs/VERIFICATION.md) supply the focused detail. Historical prototypes and large evidence recordings live in the private recovery bundle outside this repository, not in the public project.
 
@@ -35,7 +35,7 @@ The development URL is normally http://localhost:4321/. Both modes use `.local/s
 |---|---|
 | `src/pages` | Public routes, compatibility redirects, private admin pages and API entry points |
 | `src/site/screens`, `layouts`, `components` | Compose the index, archive, essay and shared reading layout |
-| `src/site/literary` | Artwork registry, passages, responsive index, dialogs, motion and reading controls |
+| `src/site/literary` | Artwork registry, passages, responsive index, artwork dialog, motion and reading controls |
 | `src/components/editor` | Writing room, import/export, recovery and unsaved preview controller |
 | `src/lib/editor` | Validation, sanitized Markdown and guarded draft/publication operations |
 | `src/lib/db.ts`, `src/lib/auth.ts`, `src/middleware.ts` | Published reads, signed author sessions and access/cache boundaries |
@@ -46,7 +46,7 @@ The development URL is normally http://localhost:4321/. Both modes use `.local/s
 
 The database is Cloudflare D1. Public pages render directly from `posts` with `status='published'`; they do not call the private editor API or use file-based Astro content collections. `post_drafts` stores private working copies. Original Markdown and sanitized rendered HTML have distinct purposes and must not be interchanged.
 
-Keep `site.js`'s state transitions explicit: selection, responsive passage placement, dialogs, reading preferences and saved places are related but separate. In particular, a delayed native dialog close event can arrive after reopening; its guard protects the new session's query, focus and scroll state. Tests exercise this race. Shared poetry and title rules keep live previews consistent with published reading.
+Keep `site.js`'s state transitions explicit: selection, responsive passage placement, the artwork dialog, reading preferences and saved places are related but separate. In particular, a delayed native dialog close event can arrive after reopening; its guard protects the new session's focus and scroll state. Tests exercise this race. Shared poetry and title rules keep live previews consistent with published reading.
 
 ## Write, preview and publish
 
@@ -100,7 +100,7 @@ npm run test:browser -- --group=journeys
 
 [Browser verification instructions](scripts/review-harness/README.md) cover equivalent-size baseline comparisons, ordinary reading/history, continuous emulated touch, keyboard focus, reduced motion and resource failures. Inspect the generated screenshots and motion; passing assertions alone do not establish visual quality. The pinned Playwright and axe packages are development dependencies, not public assets.
 
-Check the full long title, all four pieces, poetry, both passages, endings, return paths and private preview whenever their shared code changes. Use only synthetic local text for publication tests. Preserve a verified comparison before consequential changes.
+Check the full long title, all four pieces, poetry, selected passages and existing passage URLs, endings, return paths and private preview whenever their shared code changes. Use only synthetic local text for publication tests. Preserve a verified comparison before consequential changes.
 
 ## Release and return later
 

@@ -162,7 +162,8 @@ function auditStructure(route, html, canonicalPath, { essay = false } = {}) {
     assert(find(all, "html", "lang", "en"), `${route}: missing document language`);
     assert(all.some((node) => node.tagName === "a" && node.properties.href === "#main-content" && text(node).trim()), `${route}: missing skip link`);
     assert(find(all, "main", "id", "main-content"), `${route}: missing main landmark`);
-    assert(find(all, "nav", "ariaLabel", "Primary") || find(all, "nav", "ariaLabel", "Published writing"), `${route}: primary navigation lacks a label`);
+    if (!essay) assert(find(all, "nav", "ariaLabel", "Published writing"), `${route}: collection navigation lacks a label`);
+    assert(!all.some(node => has(node, 'dataContents') || (node.tagName === 'dialog' && className(node, 'contents'))), `${route}: obsolete Contents interface remains`);
     assert(all.filter((node) => node.tagName === "h1").length >= 1, `${route}: missing page heading`);
     if (!essay)
         assert(all.filter((node) => node.tagName === "h1").length === 1, `${route}: expected one h1`);
@@ -176,6 +177,9 @@ function auditStructure(route, html, canonicalPath, { essay = false } = {}) {
         assert(find(all, "article"), `${route}: missing article landmark`);
         assert(/min read/.test(html), `${route}: missing reading time`);
         assert(all.some(node => node.tagName === 'aside' && node.properties.ariaLabel === 'Reading controls'), `${route}: missing labeled reading controls`);
+        const rail = all.find(node => node.tagName === 'aside' && node.properties.ariaLabel === 'Reading controls');
+        assert(elements(rail).some(node => node.tagName === 'a' && className(node, 'all-writing') && node.properties.href === '/#writing' && text(node).trim() === 'All writing'), `${route}: missing native All writing link in reading controls`);
+        assert(all.filter(node => node.tagName === 'a' && ['/', '/#writing'].includes(node.properties.href)).length === 1, `${route}: expected one homepage navigation link`);
         assert(all.some(node => node.tagName === 'summary' && text(node).includes('Reading settings')), `${route}: missing native reading settings disclosure`);
         assert(all.some(node => node.tagName === 'button' && has(node, 'dataSave') && text(node).trim()), `${route}: missing named save-place action`);
         const progress = all.find(node => node.properties.role === 'progressbar');
@@ -200,7 +204,7 @@ async function auditArchive(html) {
     const data = JSON.parse(text(find(all, 'script', 'id', 'writing-data')));
     const count = all.find(node => has(node, 'dataResultCount'));
     assert(count?.properties.role === 'status' && count.properties.ariaLive === 'polite' && count.properties.ariaAtomic === 'true', 'Archive: count must be a polite atomic live region');
-    assert(text(count) === `${entries.length} of ${entries.length} pieces`, 'Archive: unfiltered count disagrees with entries');
+    assert(text(count) === '' && className(count, 'sr-only'), 'Archive: inactive result status must stay empty and visually hidden');
     const items = entries.map(node => data[Number(node.properties.dataEntry)]);
     assert(items.every(Boolean), 'Archive: every row must resolve to its writing data');
     for (const [i, node] of entries.entries())
@@ -222,7 +226,9 @@ async function auditArchive(html) {
         const visible = elements(filteredIndex).filter(node => has(node, 'dataEntry') && !node.properties.hidden);
         const expected = items.filter(item => [item.title, item.description || '', ...item.tags, item.text].join(' ').replace(/\s+/g, ' ').trim().toLocaleLowerCase().includes(state.q.trim().toLocaleLowerCase()) && (!state.tag || item.tags.includes(state.tag)));
         assert(JSON.stringify(visible.map(node => node.properties.dataEssayId)) === JSON.stringify(expected.map(item => item.id)), `Archive: GET filtering does not match ${params}`);
-        assert(text(filteredNodes.find(node => has(node, 'dataResultCount'))) === `${expected.length} of ${entries.length} pieces`, 'Archive: filtered count is inaccurate before JavaScript');
+        const filteredCount = filteredNodes.find(node => has(node, 'dataResultCount'));
+        const expectedCount = expected.length === 0 ? 'No pieces found' : `${expected.length} ${expected.length === 1 ? 'piece' : 'pieces'} found`;
+        assert(text(filteredCount) === expectedCount && !className(filteredCount, 'sr-only'), 'Archive: active result status is inaccurate or visually hidden before JavaScript');
         const empty = elements(filteredIndex).find(node => className(node, 'no-results'));
         assert(empty && Boolean(empty.properties.hidden) === (expected.length > 0), 'Archive: incorrect server-rendered empty state');
         const filteredForm = find(filteredNodes, 'form', 'id', 'index-search');

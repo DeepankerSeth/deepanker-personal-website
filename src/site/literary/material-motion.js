@@ -144,7 +144,7 @@
     controller.current = controller.target.slice();
     paint(controller);
     controllers.push(controller);
-    if (!controller.host) return; // Contents thumbnails and reader prints stay composed.
+    if (!controller.host) return; // Index thumbnails and reader prints stay composed.
     controller.host.addEventListener('pointermove', event => {
       if (!fine.matches || reduced.matches || event.pointerType !== 'mouse' || !exposed(controller)) return;
       const point = localPoint(svg, event);
@@ -176,21 +176,6 @@
     }, { threshold: [0, .01] });
     controllers.forEach(controller => intersection.observe(controller.svg));
   }
-
-  // Passage panels move on phones, but their nearest data-reading owner remains intact.
-  // Only this authored state is observed; there is no global API or style observer loop.
-  const readingChanges = new MutationObserver(records => {
-    const changed = new Set(records.map(record => record.target));
-    controllers.forEach(controller => {
-      if (!changed.has(controller.owner)) return;
-      controller.pointer = null;
-      controller.started = performance.now();
-      update(controller);
-    });
-  });
-  controllers.filter(controller => controller.owner).forEach(controller => {
-    readingChanges.observe(controller.owner, { attributes: true, attributeFilter: ['data-reading'] });
-  });
 
   function resetAll() {
     controllers.forEach(controller => { controller.pointer = null; update(controller, true); });

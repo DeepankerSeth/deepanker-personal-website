@@ -19,6 +19,7 @@ import { resolve, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { tmpdir } from 'node:os';
 import { sourceFingerprints as fingerprints } from './source-fingerprint.mjs';
+import { selectIndexPiece } from './select-index-piece.mjs';
 
 const args = process.argv.slice(2);
 if (!args.includes('--authorized-local-browser-review')) {
@@ -135,8 +136,7 @@ async function corpus(page) {
   return data;
 }
 async function openPiece(page, index) {
-  const control = page.locator(`.writing-index [data-preview="${index}"]`);
-  if (page.viewportSize().width > 620 || await control.getAttribute('aria-expanded') !== 'true') await control.click();
+  await selectIndexPiece(page, index);
   const panel = page.locator(`[data-passage="${index}"]`);
   await panel.waitFor({ state: 'visible' });
   if (await panel.locator('svg.material-print').count()) await panel.locator('svg.material-print[data-art-state="ready"]').waitFor({ state: 'visible' });
@@ -181,24 +181,40 @@ try {
       if (fixture.slug === 'i-am') assert.equal(body.breaks, 68);
       result.observations.body = { exact: true, sha256: sha(body.actualHTML), breaks: body.breaks, ending: body.ending };
       result.observations.overflow = await assertOverflow(page); await shot('opening');
+      assert.equal(await page.locator('[data-contents],dialog.contents').count(), 0);
+      const allWriting = page.locator('.reading-rail .all-writing');
+      assert.equal(await allWriting.getAttribute('href'), '/#writing'); assert.equal(normalize(await allWriting.textContent()), 'All writing');
+      await allWriting.tap(); await page.waitForURL(url => url.pathname === '/' && url.hash === '#writing');
+      assert.equal(await page.locator('.site-header').count(), 0); assert.equal(await page.locator('.writing-index .title-link').count(), fixtures.length);
+      await page.goBack({ waitUntil: 'domcontentloaded' }); await page.waitForURL(url => url.pathname === `/writing/${fixture.slug}`);
+      await page.waitForFunction(() => document.fonts.status === 'loaded'); result.observations.nativeCollectionReturn = true;
       await page.locator('.essay-next').scrollIntoViewIfNeeded(); await shot('ending');
       const next = page.locator('.essay-next .next-piece'), nextURL = new URL(await next.getAttribute('href'), candidate).href;
       await next.click(); await page.waitForURL(nextURL); await page.waitForFunction(() => document.fonts.status === 'loaded');
       assert.notEqual(new URL(page.url()).pathname, `/writing/${fixture.slug}`);
-      await page.locator('.next-index').click(); await page.waitForURL(url => url.pathname === '/');
+      await page.locator('.reading-rail .all-writing').click(); await page.waitForURL(url => url.pathname === '/');
       await page.locator('.writing-index').waitFor({ state: 'visible' });
       result.observations.discoveryAndReturn = true;
     });
-    for (let passage = 0; passage < 2; passage++) await runCase(`context-${fixture.slug}-${passage}-375`, { touch: true }, async ({ page, result, shot }) => {
+    await runCase(`encounter-${fixture.slug}-375`, { touch: true }, async ({ page, result, shot }) => {
       await load(page, candidate, result); const items = await corpus(page), index = items.findIndex(item => item.slug === fixture.slug), item = items[index];
-      assert.equal(item.quotes.length, 2); const panel = await openPiece(page, index);
-      if (Number(await panel.getAttribute('data-reading')) !== passage) await panel.locator('[data-another]').click();
+      const passage = item.initialReading ?? 0, panel = await openPiece(page, index);
       assert.equal(normalize(await panel.locator('[data-quote]').textContent()), normalize(item.quotes[passage]));
       assert.equal(await panel.getAttribute('data-reading'), String(passage));
       const contextURL = new URL(await panel.locator('[data-context]').getAttribute('href'), candidate);
-      assert.equal(contextURL.searchParams.get('passage'), item.passageIds[passage]);
+      assert.equal(contextURL.pathname, item.route); assert.equal(contextURL.searchParams.get('passage'), item.passageIds[passage]);
       await shot('encounter'); await panel.locator('[data-context]').click();
       await page.waitForURL(url => url.pathname === item.route);
+      await page.waitForFunction(quote => { const active = document.activeElement; return active?.parentElement?.matches('[data-essay-prose]') && active.textContent.replace(/\s+/g, ' ').includes(quote); }, normalize(item.quotes[passage]));
+      const destination = await page.evaluate(() => ({ text: document.activeElement.textContent, query: location.search, highlight: window.CSS?.highlights?.has('living-passage') ?? null }));
+      assert.ok(!new URLSearchParams(destination.query).has('passage')); result.observations.destination = destination; await shot('exact-context');
+    });
+    // Existing links to either curated passage remain valid without a cycling control.
+    for (let passage = 0; passage < 2; passage++) await runCase(`context-${fixture.slug}-${passage}-375`, { touch: true }, async ({ page, result, shot }) => {
+      await load(page, candidate, result); const item = (await corpus(page)).find(item => item.slug === fixture.slug);
+      assert.equal(item.quotes.length, 2); assert.ok(item.passageIds[passage]);
+      const contextURL = new URL(item.route, candidate); contextURL.searchParams.set('passage', item.passageIds[passage]);
+      await load(page, contextURL.href, result);
       await page.waitForFunction(quote => { const active = document.activeElement; return active?.parentElement?.matches('[data-essay-prose]') && active.textContent.replace(/\s+/g, ' ').includes(quote); }, normalize(item.quotes[passage]));
       const destination = await page.evaluate(() => ({ text: document.activeElement.textContent, query: location.search, highlight: window.CSS?.highlights?.has('living-passage') ?? null }));
       assert.ok(!new URLSearchParams(destination.query).has('passage')); result.observations.destination = destination; await shot('exact-context');
@@ -213,20 +229,24 @@ try {
       const start = await dialog.evaluate(node => ({ scrollTop: node.scrollTop, closeFocused: document.activeElement?.matches('[data-close-art]'), svgTop: node.querySelector('section:not([hidden]) svg').getBoundingClientRect().top, barBottom: node.querySelector('.dialog-bar').getBoundingClientRect().bottom }));
       assert.equal(start.scrollTop, 0); assert.ok(start.closeFocused); assert.ok(start.svgTop >= start.barBottom - 2, 'New artwork is clipped beneath dialog header');
       const study = dialog.locator('section:not([hidden]) [data-study-detail]'); await study.click(); assert.equal(await study.getAttribute('aria-pressed'), 'true');
-      await dialog.hover(); await page.mouse.wheel(0, 650); await page.waitForFunction(() => document.querySelector('.art-dialog').scrollTop > 80);
+      // Shorter interpretations may have less than 80px to scroll. Require real
+      // movement up to the available extent, not a distance beyond the bottom.
+      const scrollRoom = await dialog.evaluate(node => node.scrollHeight - node.clientHeight);
+      assert.ok(scrollRoom > 0, 'This small-screen artwork case must exercise actual dialog overflow');
+      await dialog.hover(); await page.mouse.wheel(0, 650); await page.waitForFunction(target => document.querySelector('.art-dialog').scrollTop >= target - 1, Math.min(80, scrollRoom));
       const scrolled = await dialog.evaluate(node => node.scrollTop); await shot(`${slug}-${result.observations.cycles.length}-scrolled`);
       await page.keyboard.press('Escape'); await dialog.waitFor({ state: 'hidden' });
       const returned = await focusState(trigger); assert.ok(returned.focused && returned.visible, 'Closing should return visible focus');
       assert.equal(await study.getAttribute('aria-pressed'), 'false');
-      result.observations.cycles.push({ slug, start, scrolled, returned, input: 'Keyboard opening/Escape; mouse click and wheel. Not touch/swipe evidence.' });
+      result.observations.cycles.push({ slug, start, scrollRoom, scrolled, returned, input: 'Keyboard opening/Escape; mouse click and wheel. Not touch/swipe evidence.' });
     }
   });
 
   if (included('focus')) {
-    for (const [from, to] of [[620, 621], [621, 620]]) for (const selector of ['[data-another]', '[data-look]']) await runCase(`focus-${from}-${to}-${selector}`, { viewport: viewport(from, 800), video: true }, async ({ page, result, shot }) => {
+    for (const [from, to] of [[800, 801], [801, 800]]) for (const selector of ['[data-context]', '[data-look]']) await runCase(`focus-${from}-${to}-${selector}`, { viewport: viewport(from, 800), video: true }, async ({ page, result, shot }) => {
       await load(page, candidate, result); const items = await corpus(page), index = items.findIndex(item => item.slug === 'abstractions-of-illusion');
       const panel = await openPiece(page, index), target = panel.locator(selector);
-      if (from <= 620) { await page.locator(`[data-preview="${index}"]`).focus(); await keyboardTo(page, target); }
+      if (from <= 800) { await page.locator(`[data-preview="${index}"]`).focus(); await keyboardTo(page, target); }
       else { await target.focus(); await page.keyboard.press('Tab'); await page.keyboard.press('Shift+Tab'); }
       result.observations.before = await focusState(target); assert.ok(result.observations.before.focused);
       assert.ok(result.observations.before.focusVisible && result.observations.before.outlineStyle !== 'none' && parseFloat(result.observations.before.outlineWidth) > 0, 'Keyboard focus lacks a visible outline'); await shot('before');
@@ -245,7 +265,7 @@ try {
   }
 
   if (included('widths')) {
-    const sizes = [[320, 667], [375, 667], [390, 844], [430, 900], [540, 900], [620, 900], [621, 900], [697, 900], [768, 1024], [834, 1112], [900, 900], [1100, 900], [1101, 900], [1280, 900], [1440, 900], [667, 375], [844, 390]];
+    const sizes = [[320, 667], [375, 667], [390, 844], [430, 900], [540, 900], [620, 900], [621, 900], [697, 900], [768, 1024], [800, 900], [801, 900], [834, 1112], [900, 900], [1100, 900], [1101, 900], [1280, 900], [1440, 900], [667, 375], [844, 390]];
     for (const [width, height] of sizes) for (const [label, origin] of [['candidate', candidate], ['baseline', baseline]]) await runCase(`${label}-${width}x${height}`, { viewport: viewport(width, height), touch: width <= 620 }, async ({ page, result, shot }) => {
       await load(page, origin, result); const items = await corpus(page);
       result.observations.arrivalOverflow = await assertOverflow(page); await shot('arrival');
@@ -274,8 +294,10 @@ try {
         }
       }
       const index = items.findIndex(item => item.slug === 'abstractions-of-illusion'), panel = await openPiece(page, index);
-      await panel.locator('[data-another]').click(); result.observations.encounterOverflow = await assertOverflow(page); await shot('long-title-encounter');
-      if (width > 620) {
+      const reading = items[index].initialReading ?? 0; assert.equal(await panel.getAttribute('data-reading'), String(reading));
+      assert.equal(normalize(await panel.locator('[data-quote]').textContent()), normalize(items[index].quotes[reading]));
+      result.observations.encounterOverflow = await assertOverflow(page); await shot('long-title-encounter');
+      if (width > 800) {
         result.observations.plane = await page.evaluate(() => { const row = document.querySelector('.writing-index li.chosen').getBoundingClientRect(), plane = document.querySelector('.selection-plane').getBoundingClientRect(); return { rowTop: row.top, planeTop: plane.top, rowHeight: row.height, planeHeight: plane.height }; });
         const p = result.observations.plane; assert.ok(Math.abs(p.rowTop - p.planeTop) <= 2 && Math.abs(p.rowHeight - p.planeHeight) <= 2, 'Settled selection plane does not match chosen row');
       }
@@ -284,15 +306,21 @@ try {
 
   if (included('motion')) for (const width of [375, 768, 1280]) await runCase(`reduced-motion-${width}`, { viewport: viewport(width, 800), reduced: 'reduce', video: true }, async ({ page, result, shot }) => {
     await load(page, candidate, result); assert.ok(await page.evaluate(() => matchMedia('(prefers-reduced-motion:reduce)').matches));
-    const items = await corpus(page), panel = await openPiece(page, items.findIndex(item => item.slug === 'war'));
-    await panel.locator('[data-another]').focus();
-    if (await panel.getAttribute('data-reading') !== '1') await page.keyboard.press('Enter');
+    const items = await corpus(page), selected = items.findIndex(item => item.slug === 'war');
+    result.observations.selectionChanges = [];
+    for (const index of [0, 1, 2, 3, selected]) {
+      await selectIndexPiece(page, index); await page.waitForTimeout(45);
+      result.observations.selectionChanges.push(await page.evaluate(() => ({ piece: document.body.dataset.piece, visible: [...document.querySelectorAll('[data-passage]:not([hidden])')].map(panel => panel.dataset.passage) })));
+    }
+    const panel = await openPiece(page, selected), reading = items[selected].initialReading ?? 0;
+    await panel.locator('[data-context]').focus();
     const svg = panel.locator('svg.material-print');
-    await page.waitForFunction(() => { const svg = document.querySelector('[data-passage]:not([hidden]) svg.material-print'); return Number(svg.querySelector('[data-material-light]').getAttribute('cx')) === Number(svg.getAttribute('data-light-1').split(' ')[0]); });
+    await page.waitForFunction(reading => { const svg = document.querySelector('[data-passage]:not([hidden]) svg.material-print'); return Number(svg.querySelector('[data-material-light]').getAttribute('cx')) === Number(svg.getAttribute(`data-light-${reading}`).split(' ')[0]); }, reading);
     result.observations.motion = await panel.evaluate(node => ({ reading: node.dataset.reading, quoteAnimation: getComputedStyle(node.querySelector('blockquote')).animationName, bodyTransition: getComputedStyle(document.body).transitionDuration, focusVisible: document.activeElement.matches(':focus-visible') }));
-    assert.equal(result.observations.motion.quoteAnimation, 'none'); assert.equal(result.observations.motion.bodyTransition, '0s'); assert.equal(result.observations.motion.reading, '1');
+    assert.equal(result.observations.motion.quoteAnimation, 'none'); assert.equal(result.observations.motion.bodyTransition, '0s'); assert.equal(result.observations.motion.reading, String(reading));
+    assert.equal(await page.locator('body').getAttribute('data-piece'), String(items[selected].art)); assert.equal(await page.locator('[data-passage]:visible').count(), 1);
     const before = await svg.locator('[data-material-light]').getAttribute('cx'); await page.waitForTimeout(250); assert.equal(await svg.locator('[data-material-light]').getAttribute('cx'), before);
-    await shot('settled-alternate'); await panel.locator('[data-look]').focus(); await page.keyboard.press('Enter');
+    await shot('settled-selection'); await panel.locator('[data-look]').focus(); await page.keyboard.press('Enter');
     const study = page.locator('.art-dialog section:not([hidden]) [data-study-detail]'); await study.focus(); await page.keyboard.press('Enter');
     assert.equal(await study.getAttribute('aria-pressed'), 'true');
     assert.equal(await page.locator('.art-dialog section:not([hidden]) svg').evaluate(node => getComputedStyle(node).transitionDuration), '0s');

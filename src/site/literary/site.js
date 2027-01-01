@@ -11,7 +11,8 @@ import { formatVerseLines } from './typography';
     }
     catch { }
     const privatePreview = document.body.classList.contains('is-preview');
-    const reduced = matchMedia('(prefers-reduced-motion: reduce)'), narrow = matchMedia('(max-width:620px)');
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)'), narrow = matchMedia('(max-width:800px)');
+    const desktopMouse = matchMedia('(hover: hover) and (pointer: fine)'), coarsePointer = matchMedia('(any-pointer: coarse)');
     const normalize = value => String(value ?? '').replace(/\s+/g, ' ').trim();
     const hash = value => { let result = 2166136261; for (const char of normalize(value)) {
         result ^= char.charCodeAt(0);
@@ -109,8 +110,8 @@ import { formatVerseLines } from './typography';
     $$('.enhanced').forEach(e => { if (!e.matches('[data-restore],[data-clear-place],.index-search'))
         e.hidden = false; });
     const index = $('.writing-index'), passageHost = $('.passage-panel'), panels = $$('[data-passage]');
-    const artDialog = $('.art-dialog'), dialog = $('.contents');
-    let artTrigger = null, artScroll = 0, artOverflow = '', artActive = false, dialogTrigger = null, dialogScroll = 0, dialogOverflow = '', dialogActive = false;
+    const artDialog = $('.art-dialog');
+    let artTrigger = null, artScroll = 0, artOverflow = '', artActive = false;
     let selected = Number($('.writing-index [data-entry].chosen')?.dataset.entry ?? $('.writing-index [data-entry]:not([hidden])')?.dataset.entry ?? -1), expanded = null;
     const alignSelection = () => {
         const plane = $('.selection-plane'), row = $(`.writing-index [data-entry="${selected}"]`);
@@ -181,16 +182,22 @@ import { formatVerseLines } from './typography';
             if (!panel.hidden)
                 enhanceArtwork(panel);
         });
+        // Wide mouse/keyboard layouts already select through the title. Keep an
+        // explicit preview for touch (including hybrids) and inline phone panels.
+        const showPreview = narrow.matches || coarsePointer.matches || !desktopMouse.matches;
         $$('[data-preview]').forEach(button => {
             const i = Number(button.dataset.preview), active = narrow.matches ? expanded === i : selected === i;
+            if (!showPreview && document.activeElement === button)
+                $('.title-link', button.closest('[data-entry]'))?.focus({ preventScroll: true });
+            button.hidden = !showPreview;
             button.setAttribute('aria-expanded', String(active));
-            const label = $('span', button), symbol = $('.preview-symbol', button), mobileLabel = button.dataset.mobileLabel || 'A passage';
+            const label = $('span', button), symbol = $('.preview-symbol', button), previewLabel = button.dataset.previewLabel || 'A passage';
             if (label)
-                label.textContent = narrow.matches ? (active ? 'Close passage' : mobileLabel) : 'A passage';
+                label.textContent = narrow.matches && active ? 'Close passage' : previewLabel;
             if (symbol)
                 symbol.textContent = narrow.matches ? (active ? '−' : '+') : '↳';
             if (corpus[i])
-                button.setAttribute('aria-label', narrow.matches ? (active ? 'Close passage from ' : mobileLabel + ' from ') + corpus[i].title : 'Explore a passage from ' + corpus[i].title);
+                button.setAttribute('aria-label', (narrow.matches && active ? 'Close passage' : previewLabel) + ' from ' + corpus[i].title);
         });
         alignSelection();
         if (focusedMoved && focused?.isConnected && focused.getClientRects().length && getComputedStyle(focused).visibility === 'visible') {
@@ -254,6 +261,8 @@ import { formatVerseLines } from './typography';
         expanded = narrow.matches && engaged ? selected : null;
         renderPassages();
     });
+    desktopMouse.addEventListener('change', renderPassages);
+    coarsePointer.addEventListener('change', renderPassages);
     fontsReady().then(alignSelection);
     addEventListener('resize', alignSelection);
     if (passageHost) {
@@ -266,33 +275,8 @@ import { formatVerseLines } from './typography';
         choose(row && !row.hidden ? i : selected);
         renderPassages();
     }
-    const passageStates = corpus.map(item => item.initialReading || 0);
-    const setPassage = (i, next) => {
-        const item = corpus[i];
-        if (!item || !Array.isArray(item.quotes) || !item.quotes[next])
-            return;
-        passageStates[i] = next;
-        $$(`[data-passage="${i}"],[data-art-detail="${i}"]`).forEach(panel => {
-            panel.dataset.reading = next;
-            const quote = $('[data-quote]', panel), context = $('[data-context]', panel);
-            if (quote)
-                quote.textContent = item.quotes[next];
-            if (context)
-                context.href = item.route + (item.passageIds?.[next] ? '?passage=' + encodeURIComponent(item.passageIds[next]) : '');
-        });
-    };
-    $$('[data-another]').forEach(button => button.addEventListener('click', () => {
-        const i = Number(button.dataset.another), length = corpus[i]?.quotes?.length ?? 0;
-        if (length < 2)
-            return;
-        const active = document.activeElement;
-        setPassage(i, (passageStates[i] + 1) % length);
-        const status = $('[data-selection-status]');
-        if (status)
-            status.textContent = corpus[i].quotes[passageStates[i]];
-        requestAnimationFrame(() => { if (document.activeElement === active)
-            revealControl(button); });
-    }));
+    // Native close events are queued. Ignore a previous session's delayed event
+    // if the artwork has already reopened, preserving its new scroll and focus.
     const finishArtClose = () => {
         if (!artActive || artDialog.open)
             return;
@@ -370,13 +354,23 @@ import { formatVerseLines } from './typography';
                 input.value = initial.get('q') || '';
             setTag(initial.get('tag') || '');
         }
-        search.hidden = !archive;
-        if (toggle)
-            toggle.setAttribute('aria-expanded', String(!search.hidden));
+        const setSearchOpen = open => {
+            search.hidden = !open;
+            toggle?.setAttribute('aria-expanded', String(open));
+            const label = $('[data-search-label]', toggle), symbol = $('[data-search-symbol]', toggle);
+            if (label) label.textContent = open ? 'Close search' : 'Search';
+            if (symbol) symbol.textContent = open ? '×' : '⌕';
+        };
+        setSearchOpen(archive);
         const update = () => {
-            const count = filter(input?.value || '', index, tag?.value || ''), label = $('[data-result-count]'), rows = $$('[data-entry]', index);
-            if (label)
-                label.textContent = count + ' of ' + rows.length + ' ' + (rows.length === 1 ? 'piece' : 'pieces');
+            const query = input?.value || '', topic = tag?.value || '', active = Boolean(query.trim() || topic);
+            const clear = $('[type=reset]', search);
+            if (clear) clear.hidden = !Boolean(query || topic);
+            const count = filter(query, index, topic), label = $('[data-result-count]'), rows = $$('[data-entry]', index);
+            if (label) {
+                label.classList.toggle('sr-only', !active);
+                label.textContent = !active ? '' : count === 0 ? 'No pieces found' : `${count} ${count === 1 ? 'piece' : 'pieces'} found`;
+            }
             const first = rows.find(row => !row.hidden);
             if (passageHost)
                 passageHost.hidden = !first;
@@ -409,20 +403,30 @@ import { formatVerseLines } from './typography';
         search.addEventListener('reset', event => { event.preventDefault(); if (input)
             input.value = ''; if (tag)
             tag.value = ''; typingEntry = false; update(); syncUrl(); input?.focus(); });
-        toggle?.addEventListener('click', () => { search.hidden = !search.hidden; toggle.setAttribute('aria-expanded', String(!search.hidden)); if (!search.hidden)
-            input?.focus();
-        else {
-            if (input)
-                input.value = '';
-            if (tag)
-                tag.value = '';
+        const closeSearch = () => {
+            if (input) input.value = '';
+            if (tag) tag.value = '';
             typingEntry = false;
             update();
             syncUrl();
-        } });
+            setSearchOpen(false);
+            toggle?.focus({ preventScroll: true });
+        };
+        toggle?.addEventListener('click', () => {
+            if (search.hidden) {
+                setSearchOpen(true);
+                input?.focus();
+            } else closeSearch();
+        });
+        search.addEventListener('keydown', event => {
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                closeSearch();
+            }
+        });
         addEventListener('popstate', () => { if (!archive)
             return; const params = new URLSearchParams(location.search); if (input)
-            input.value = params.get('q') || ''; setTag(params.get('tag') || ''); typingEntry = false; update(); });
+            input.value = params.get('q') || ''; setTag(params.get('tag') || ''); typingEntry = false; if (input?.value || tag?.value) setSearchOpen(true); update(); });
         // Respect the URL and server-rendered initial filtered collection; never reset it.
         update();
     }
@@ -437,39 +441,6 @@ import { formatVerseLines } from './typography';
     } });
     addEventListener('pointerdown', event => { if (readingSettings?.open && !readingSettings.contains(event.target))
         closeSettings(); });
-    const resetContents = () => { if (!dialog)
-        return; const input = $('input', dialog), status = $('.filter-status', dialog); if (input)
-        input.value = ''; filter('', dialog); if (status)
-        status.textContent = ''; dialog.scrollTop = 0; };
-    // Native close events are queued. Finish a closed session before reopening,
-    // and ignore its delayed event while a newer session is open.
-    const finishContentsClose = () => {
-        if (!dialogActive || dialog.open)
-            return;
-        dialogActive = false;
-        document.body.style.overflow = dialogOverflow;
-        resetContents();
-        $$('[data-contents]').forEach(e => e.setAttribute('aria-expanded', 'false'));
-        scrollTo({ top: dialogScroll, behavior: 'instant' });
-        dialogTrigger?.focus({ preventScroll: true });
-    };
-    $$('[data-contents]').forEach(trigger => {
-        if (!dialog || typeof dialog.showModal !== 'function')
-            return;
-        trigger.setAttribute('aria-haspopup', 'dialog');
-        trigger.setAttribute('aria-expanded', 'false');
-        trigger.addEventListener('click', event => { if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
-            return; event.preventDefault(); finishContentsClose(); dialogTrigger = trigger; dialogScroll = scrollY; dialogOverflow = document.body.style.overflow; dialogActive = true; closeSettings(); resetContents(); dialog.showModal(); document.body.style.overflow = 'hidden'; trigger.setAttribute('aria-expanded', 'true'); $('[data-close]', dialog)?.focus({ preventScroll: true }); });
-    });
-    $('[data-close]', dialog)?.addEventListener('click', () => dialog.close());
-    dialog?.addEventListener('click', event => { if (event.target !== dialog)
-        return; const box = dialog.getBoundingClientRect(); if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom)
-        dialog.close(); });
-    dialog?.addEventListener('close', finishContentsClose);
-    $('input', dialog)?.addEventListener('input', event => { const status = $('.filter-status', dialog); if (status)
-        status.textContent = filter(event.target.value, dialog) + ' of ' + corpus.length + ' pieces'; });
-    $$('a[aria-current=page]', dialog).forEach(a => a.addEventListener('click', event => { if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
-        return; event.preventDefault(); dialog.close(); }));
     const syncHomePlace = () => { const row = $('.resume-row'); if (!row)
         return; const p = readPlace(), item = p && corpus.find(x => x.slug === p.slug); row.hidden = !item; if (item) {
         const link = $('[data-resume]', row);
@@ -665,7 +636,6 @@ import { formatVerseLines } from './typography';
         syncHomePlace();
         syncReaderPlace();
     } });
-    addEventListener('beforeprint', () => { if (dialog?.open)
-        dialog.close(); if (artDialog?.open)
+    addEventListener('beforeprint', () => { if (artDialog?.open)
         artDialog.close(); document.body.style.overflow = ''; });
 })();

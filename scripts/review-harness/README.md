@@ -35,8 +35,9 @@ Run groups separately when diagnosing a failure: `journeys`, `dialogs`, `focus`,
 
 ## What the evidence establishes
 
-- The public matrix compares all four complete pieces and eight passages against preserved content fixtures; exercises dialogs, focus, reduced motion, rapid changes, failure states and phone-to-desktop widths; records rendered screenshots, diagnostics and lab timings.
-- The ordinary journeys cover reading size/tone, saved paragraphs, reload, history, long titles, poetry, tablet rotation and exploration. The lifecycle regression stresses queued native dialog-close events, scroll locking and restored focus.
+- The public matrix compares all four complete pieces against preserved content fixtures, follows each selected passage from the index and verifies all eight existing passage URLs directly; exercises dialogs, focus, reduced motion, rapid title changes, failure states and phone-to-desktop widths; records rendered screenshots, diagnostics and lab timings.
+- The ordinary journeys cover reading size/tone, saved paragraphs, reload, history, long titles, poetry, All writing navigation, index search across tablet rotation and exploration. The lifecycle regression stresses the retained artwork dialog's queued native close events, scroll locking and restored focus.
+- Artwork selection uses visible preview controls on narrow/touch layouts and actual title movement or keyboard focus on wide mouse layouts. The shared selection helper never activates a hidden control.
 - All three runners fingerprint the complete `src`, `public`, migrations and build configuration before and after. This includes the artwork registry, shared poetry renderer and all styles. A changed source invalidates the run's final-version claim; matching hashes alone do not establish visual fidelity or the identity of the running build.
 
 Inspect equivalent baseline/candidate screenshots and the motion recordings. Experience the site directly, including sustained reading. Assertions cannot establish intimacy, balance, comfort or artistic quality. Controlled touch input is emulation, not physical-device testing. Viewport rotation is not hardware orientation; reading font size or CSS scaling is not native browser zoom. Native zoom, screen-reader and physical-device results require their own actual observations. Report unperformed coverage plainly.

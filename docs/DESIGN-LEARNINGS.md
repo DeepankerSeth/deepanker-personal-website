@@ -37,6 +37,8 @@ New writing may deserve a different medium, degree of detail or kind of silence.
 
 **Simplicity must retain substance.** The flat synthesis lost the depth and intimacy the author valued. Remove competing controls and redundant explanation; do not flatten ambitious artwork into generic minimalism. Conversely, uniform distress, copper rims and flawless symmetry made images feel synthetic. Quiet material and selective detail were stronger.
 
+**Reassess an interaction in the finished whole.** The Contents drawer was an appealing early study. During the later refinement, Deepanker questioned its duplication of the clear homepage index and approved removing it in favour of one persistent All writing link in the essay reading controls. Preserve the reason a feature helped; its earlier approval does not make it permanently necessary.
+
 **Motion must survive use.** A travelling-art transition crossed incoming titles and prose. Direct navigation preserved a clear reading entrance while keeping index atmosphere and local light. Stale dialog-close events also disrupted rapid reopening: expressive continuity depends on correct state, focus and scroll restoration. The hybrid moves light, not painted geometry.
 
 **Mobile needs its own composition.** The retained phone refinement puts the exact passage and nearby actions before the artwork, inside the selected title's encounter. Complete titles remain direct links; exploration is optional. Some poster-like scale is sacrificed for a more immediate invitation. Touch responds to intentional choice and then settles, rather than changing atmosphere during incidental scrolling.
@@ -46,3 +48,7 @@ New writing may deserve a different medium, degree of detail or kind of silence.
 Start with the whole piece and a concrete question: does this image make a line newly perceptible, or this gesture clarify a relationship? Compare consequential changes with the saved version at equivalent sizes and states, including long titles and poetry. Inspect motion, returns and failures. Tests prove bounded functionality, not beauty; screenshots alone do not establish scrolling or comfort.
 
 Cross traditions—books, printmaking, exhibitions, illustration and interactive art—when they produce one coherent personal experience. Pursue difficult ideas through revision, leave room for uncertainty and the reader's interpretation.
+
+### Compose again after subtraction
+
+The October 30 review found that removing labels and controls had left their layout footprints: a separate ruled search toolbar, a descriptor stranded in the artwork column, and RSS in an unrelated footer row. Keep simplifications, but re-evaluate the relationships they leave behind. The current masthead groups name and descriptor; Search shares the title-column width and expands immediately above its results. An inline encounter continues through 800px, where two useful columns no longer fit comfortably. This is a spatial choice, not a permanent device taxonomy. Reading measure and artwork were preserved.

@@ -73,6 +73,9 @@ for(const[file,slug]of articles)await check(`Exact public essay: ${slug}`,async(
 	const{response,body}=await get(`/writing/${slug}`);
 	assert.equal(response.status,200);
 	const all=elements(fromHtml(body));
+	assert.ok(!all.some(node=>Object.hasOwn(node.properties,'dataContents')||(node.tagName==='dialog'&&node.properties.className?.includes('contents'))),'Removed Contents interface remains');
+	const rail=all.find(node=>node.tagName==='aside'&&node.properties.ariaLabel==='Reading controls');
+	assert.ok(rail&&elements(rail).some(node=>node.tagName==='a'&&node.properties.className?.includes('all-writing')&&node.properties.href==='/#writing'&&normalized(text(node))==='All writing'),'Missing native All writing link');
 	const prose=all.find(node=>Object.hasOwn(node.properties,'dataEssayProse'));
 	assert.ok(prose,'Missing shared prose hook');
 	const actual=toHtml({type:'root',children:prose.children.filter(node=>!(node.type==='comment'&&['original-body:start','original-body:end'].includes(node.value.trim())))});
@@ -117,7 +120,7 @@ for(const path of ['/writing/qa-no-such-essay','/classic/writing/qa-no-such-essa
 	assert.ok(noindex(all)||response.headers.get('x-robots-tag')?.includes('noindex'),'Missing noindex policy on404');
 	assert.ok(all.find(node=>node.tagName==='title')&&all.find(node=>node.tagName==='h1'),'404 must be a readable HTML document');
 	assert.ok(all.some(node=>node.tagName==='a'&&node.properties.href==='/writing'),'404 must retain a native route to the writing');
-	assert.ok(!all.some(node=>node.tagName==='a'&&node.properties.href==='/writing'&&Object.hasOwn(node.properties,'dataContents')),'404 must not intercept navigation with an empty Contents dialog');
+	assert.ok(!all.some(node=>Object.hasOwn(node.properties,'dataContents')||(node.tagName==='dialog'&&node.properties.className?.includes('contents'))),'404 must not contain the removed Contents interface');
 });
 await check('Unauthenticated editor API rejects access privately',async()=>{
 	const{response}=await get('/api/editor/posts');assert.equal(response.status,401);
