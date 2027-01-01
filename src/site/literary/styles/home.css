@@ -1,5 +1,8 @@
 .home {
   --paper: #f2bca4;
+  --index-width: calc(93% * 1.15 / 2.15);
+  --index-gap: 7%;
+  min-height: 100svh;
   --ink: #233d8c;
   --accent: #233d8c;
   --muted: #4c4963;
@@ -21,12 +24,26 @@
   --paper: #ead09c;
   --line: #b3a47e;
 }
+.home>main {
+  display: flow-root;
+}
 .identity {
-  margin: 24px 4.5% 26px;
-  display: grid;
-  grid-template-columns: 1.1fr 1fr;
-  gap: 8%;
+  margin-block: 48px 0;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--ink);
+  scroll-margin-top: 24px;
+}
+.identity,.collection,.home footer {
+  width: min(91%,1460px);
+  margin-inline: auto;
+}
+.identity-details {
+  display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  width: var(--index-width);
+  margin-top: 16px;
 }
 .identity h1 {
   font: 550 63px/.84 var(--display);
@@ -37,45 +54,37 @@
   display: block;
   margin-left: 1.37em;
 }
+.identity h1 a {
+  display: inline-block;
+  text-decoration: none;
+}
 .identity p {
-  font: 23px/1.25 var(--body);
-  max-width: 290px;
-  margin: 0 0 0 0;
-}
-.collection {
-  margin: 0 4.5% 90px;
-}
-.collection-bar {
-  display: flex;
-  align-items: center;
-  gap: 25px;
-  height: 44px;
-  border-top: 1px solid var(--ink);
-  border-bottom: 1px solid var(--line);
-  font: 12px var(--ui);
-}
-.collection-bar h2 {
-  font: 600 11px var(--ui);
-  letter-spacing: .07em;
-  text-transform: uppercase;
+  font: 560 21px/1.2 var(--display);
+  letter-spacing: -.04em;
   margin: 0;
 }
-.collection-bar>span {
-  margin-left: auto;
-  color: var(--muted);
+.collection {
+  margin-block: 0 72px;
+}
+.collection-tools {
+  font: 14px var(--ui);
 }
 .search-toggle {
-  font-size: 12px;
-  padding: 0 0 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 2px 0 12px;
+  font: inherit;
 }
-.search-toggle>span {
-  font-size: 19px;
-  margin-left: 6px;
+.search-toggle [data-search-symbol] {
+  font-size: 20px;
+  width: 18px;
+  text-align: center;
 }
 .collection-grid {
   display: grid;
-  grid-template-columns: minmax(0,1.15fr) minmax(0,1fr);
-  gap: 7%;
+  grid-template-columns: minmax(0,var(--index-width)) minmax(0,1fr);
+  gap: var(--index-gap);
 }
 .writing-index {
   position: relative;
@@ -90,7 +99,7 @@
   min-width: 0;
 }
 .writing-index .title-link {
-  grid-template-columns: 20px minmax(0,1fr) 22px;
+  grid-template-columns: minmax(0,1fr) 22px;
   gap: 14px;
 }
 .writing-index .entry-title {
@@ -102,8 +111,11 @@
   line-height: 1.08;
 }
 .writing-index .row-detail {
-  margin: 7px 36px 0;
+  margin: 7px 36px 0 0;
   min-height: 30px;
+}
+.js .writing-index .row-detail {
+  min-height: 44px;
 }
 .preview-button {
   font: 11px var(--ui);
@@ -142,7 +154,7 @@
 .index-thumb {
   display: none;
 }
-@media(min-width:621px) {
+@media(min-width:801px) {
   html:not(.js) .writing-index li.chosen {
     background: var(--ink);
   }
@@ -184,11 +196,6 @@
 .passage-copy {
   padding: 8px 0 0;
 }
-.passage-eyebrow {
-  font: 11px var(--ui);
-  color: var(--muted);
-  margin-bottom: 14px;
-}
 .passage blockquote {
   font: 400 33px/1.12 var(--body);
   letter-spacing: -.022em;
@@ -199,14 +206,16 @@
 .passage-actions {
   font-size: 12px;
 }
-.passage-actions button span {
-  font-size: 17px;
-}
 .passage:not([hidden]) .passage-copy {
-  animation: appear .28s ease-out both;
+  animation: passage-arrive .28s ease-out both;
 }
 .passage:not([hidden]) .artboard {
   animation: appear .35s ease-out both;
+}
+/* Words and their link remain readable while the artwork comes into view. */
+@keyframes passage-arrive {
+  from { transform: translateY(5px); }
+  to { transform: none; }
 }
 @keyframes appear {
   from {
@@ -218,30 +227,55 @@
     transform: none;
   }
 }
+/* Search belongs to the title column; it expands in the collection's flow. */
 .index-search {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 18px;
-  padding: 14px 0;
-  border-bottom: 1px solid var(--line);
-  font-size: 13px;
+  gap: 12px 20px;
+  width: var(--index-width);
+  padding-block: 18px 24px;
+  font: 13px var(--ui);
 }
-.index-search input {
-  width: 300px;
-  max-width: 50%;
-  border: 0;
+.search-field {
+  display: flex;
+  align-items: center;
+  flex: 1 0 100%;
+  min-width: 0;
   border-bottom: 1px solid var(--ink);
+}
+.search-field:focus-within {
+  border-bottom-width: 2px;
+  margin-bottom: -1px;
+}
+.index-search input[type=search] {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  min-height: 48px;
+  border: 0;
   background: none;
   padding: 8px 0;
   color: inherit;
   border-radius: 0;
-  min-width: 0;
+  font-size: 16px;
+  appearance: none;
+}
+.index-search input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+.index-search input[type=search]::-webkit-search-cancel-button {
+  display: none;
+}
+.index-search input:focus-visible {
+  outline-offset: 2px;
 }
 .index-search button {
-  padding: 4px 6px;
+  padding: 4px 8px;
+  min-width: 44px;
 }
 .index-search [role=status] {
-  margin-left: auto;
   color: var(--muted);
 }
 .resume-row {
@@ -259,21 +293,10 @@
 .resume-row button {
   font-size: 12px;
 }
-.home .contents {
-  --paper: #f7f2e8;
-  --ink: #252d38;
-  --line: #bfc1bd;
-  --muted: #5f6470;
-}
 .home .art-dialog {
   background: var(--paper);
 }
 @media(min-width:1600px) {
-  .identity,.collection {
-    max-width: 1460px;
-    margin-left: auto;
-    margin-right: auto;
-  }
   .identity h1 {
     font-size: 82px;
   }
@@ -290,28 +313,22 @@
     font-size: 38px;
   }
 }
-@media(max-width:1100px) and (min-width:621px) {
+@media(max-width:1100px) and (min-width:801px) {
   .identity {
-    gap: 6%;
-    grid-template-columns: 1.18fr 1fr;
-    margin-top: 24px;
-    margin-bottom: 25px;
+    margin-top: 40px;
+  }
+  .home {
+    --index-width: calc(95% * 1.18 / 2.18);
+    --index-gap: 5%;
   }
   .identity h1 {
     font-size: 57px;
-  }
-  .identity p {
-    font-size: 22px;
-  }
-  .collection-grid {
-    gap: 5%;
-    grid-template-columns: minmax(0,1.18fr) minmax(0,1fr);
   }
   .writing-index .title-list>li {
     padding: 18px 11px 9px;
   }
   .writing-index .title-link {
-    grid-template-columns: 16px minmax(0,1fr) 18px;
+    grid-template-columns: minmax(0,1fr) 18px;
     gap: 10px;
   }
   .writing-index .entry-title {
@@ -321,7 +338,6 @@
     font-size: 29px;
   }
   .writing-index .row-detail {
-    margin-left: 26px;
     margin-right: 26px;
     font-size: 10px;
   }
@@ -345,11 +361,17 @@
     font-size: 10px;
   }
 }
-@media(max-width:620px) {
+@media(max-width:800px) {
+  .home {
+    --index-width: 100%;
+  }
+  .identity-details {
+    gap: 18px;
+    margin-top: 12px;
+  }
   .identity {
-    grid-template-columns: 1fr 1fr;
-    gap: 26px;
-    margin: 25px 5% 26px;
+    margin-top: 32px;
+    padding-bottom: 12px;
   }
   .identity h1 {
     font-size: 49px;
@@ -360,14 +382,12 @@
   }
   .identity p {
     font-size: 20px;
-    line-height: 1.25;
-    max-width: 205px;
+  }
+  .identity,.collection,.home footer {
+    width: 90%;
   }
   .collection {
-    margin: 0 5% 60px;
-  }
-  .collection-bar>span {
-    font-size: 11px;
+    margin-bottom: 48px;
   }
   .collection-grid {
     display: block;
@@ -385,12 +405,11 @@
     color: var(--ink);
   }
   .writing-index .title-link {
-    grid-template-columns: 64px minmax(0,1fr) 22px;
     gap: 14px;
     align-items: center;
   }
-  .writing-index .number {
-    display: none;
+  .writing-index .illustrated .title-link {
+    grid-template-columns: 64px minmax(0,1fr) 22px;
   }
   .index-thumb {
     display: block;
@@ -410,8 +429,11 @@
     line-height: 1.09;
   }
   .writing-index .row-detail {
-    margin: 2px 36px 0 78px;
+    margin: 2px 36px 0 0;
     min-height: 44px;
+  }
+  .writing-index .illustrated .row-detail {
+    margin-left: 78px;
   }
   .preview-button {
     min-height: 44px;
@@ -453,9 +475,6 @@
   .passage-copy {
     padding-top: 14px;
   }
-  .passage-eyebrow {
-    font-size: 11px;
-  }
   .passage blockquote {
     font-size: 29px;
     line-height: 1.17;
@@ -466,19 +485,9 @@
     font-size: 12px;
   }
   .index-search {
-    flex-wrap: wrap;
-    gap: 10px;
-  }
-  .index-search label {
-    flex-basis: 100%;
-  }
-  .index-search input {
-    max-width: none;
-    flex: 1;
-    width: 180px;
-  }
-  .index-search [role=status] {
-    margin-left: 0;
+    width: 100%;
+    gap: 10px 16px;
+    padding-block: 14px 20px;
   }
   .resume-row {
     align-items: start;
@@ -492,11 +501,6 @@
   }
 }
 @media(max-width:440px) {
-  .identity {
-    gap: 18px;
-    grid-template-columns: 1fr 144px;
-    margin: 24px 5% 25px;
-  }
   .identity h1 {
     font-size: clamp(34px,10.4vw,46px);
     letter-spacing: -.065em;
@@ -504,15 +508,12 @@
   .identity p {
     font-size: 18px;
   }
-  .collection-bar>span {
-    display: none;
-  }
-  .search-toggle {
-    margin-left: auto;
-  }
   .writing-index .title-link {
-    grid-template-columns: 50px minmax(0,1fr) 17px;
+    grid-template-columns: minmax(0,1fr) 17px;
     gap: 11px;
+  }
+  .writing-index .illustrated .title-link {
+    grid-template-columns: 50px minmax(0,1fr) 17px;
   }
   .index-thumb {
     width: 50px;
@@ -524,9 +525,11 @@
     font-size: 26px;
   }
   .writing-index .row-detail {
-    margin-left: 61px;
     margin-right: 28px;
     font-size: 10px;
+  }
+  .writing-index .illustrated .row-detail {
+    margin-left: 61px;
   }
   .writing-index .title-list>li {
     padding-top: 14px;
@@ -543,10 +546,6 @@
   }
 }
 @media(max-width:360px) {
-  .identity {
-    grid-template-columns: 1fr 119px;
-    gap: 12px;
-  }
   .identity p {
     font-size: 17px;
   }
@@ -566,57 +565,12 @@
     font-size: 11px;
   }
 }
-@media(min-width:621px) and (max-width:800px) {
-  .identity h1 {
-    font-size: 47px;
-  }
-  .identity p {
-    font-size: 20px;
-    max-width: 225px;
-  }
-  .identity {
-    gap: 5%;
-    margin-block: 23px 25px;
-  }
-  .writing-index .entry-title {
-    font-size: 31px;
-  }
-  .writing-index li.long-title .entry-title {
-    font-size: 26px;
-  }
-  .writing-index .title-list>li {
-    padding: 14px 8px 8px;
-  }
-  .writing-index .row-detail {
-    margin-right: 10px;
-    font-size: 10px;
-  }
-  .passage blockquote {
-    font-size: 25px;
-    line-height: 1.16;
-  }
-  .art-open svg {
-    min-height: 210px;
-    max-height: 270px;
-  }
-  .passage-eyebrow {
-    font-size: 10px;
-    margin-bottom: 12px;
-  }
-  .passage-actions {
-    font-size: 10px;
-    gap: 8px;
-  }
-  .passage-actions button {
-    font-size: 10px;
-  }
-}
 /* Preview controls remain easy to target at intermediate, touch-sized widths. */
 .home .preview-button {
   min-height: 44px;
   font-size: 12px;
 }
-.home .passage-actions,.home .passage-actions button {
+.home .passage-actions {
   font-size: 12px;
 }
 .home .art-open>span {
@@ -626,18 +580,14 @@
 }
 /* Short desktop windows keep the selected title and its passage in one encounter. */
 @media(min-width:1101px) and (max-height:780px), (min-width:1101px) and (max-width:1350px) and (max-height:850px) {
-  .home .site-header {
-    height: 60px;
-  }
   .identity {
-    margin-block: 14px 16px;
+    margin-top: 36px;
   }
   .identity h1 {
     font-size: 49px;
   }
   .identity p {
     font-size: 21px;
-    max-width: 300px;
   }
   .writing-index .title-list>li {
     padding: 12px 18px 8px;
@@ -657,16 +607,13 @@
 /* A phone encounter begins with the line, then lets its material reading unfold.
  * The quote and its actions stay together; site.js places the artwork after them.
  * desktop retains its original art-first DOM and composition. */
-@media(max-width:620px) {
+@media(max-width:800px) {
   /* Keep focused controls rendered until site.js moves them into their row. */
   .js .passage-panel {
     display: block;
   }
   .home .writing-index .passage-copy {
     padding-top: 16px;
-  }
-  .home .writing-index .passage-eyebrow {
-    display: none;
   }
   .home .writing-index .passage blockquote {
     font-size: 22px;
@@ -698,7 +645,7 @@
     animation: none;
   }
   .home .writing-index .passage:not([hidden]) blockquote {
-    animation: appear .28s ease-out both;
+    animation: passage-arrive .28s ease-out both;
   }
   .home .preview-button {
     white-space: nowrap;
@@ -709,7 +656,7 @@
     text-align: center;
   }
 }
-@media(min-width:441px) and (max-width:620px) {
+@media(min-width:441px) and (max-width:800px) {
   .home .writing-index .passage blockquote {
     font-size: 24px;
   }

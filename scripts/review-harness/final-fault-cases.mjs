@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
+import { selectIndexPiece } from './select-index-piece.mjs';
 
 export async function runFaultCases({ included, runCase, load, output, normalize, assertOverflow, fixtures }) {
   const sha = value => createHash('sha256').update(value).digest('hex');
@@ -53,11 +54,11 @@ export async function runFaultCases({ included, runCase, load, output, normalize
   }, selector);
   const scrollState = (page, selector) => page.evaluate(selector => ({ at: performance.now(), scrollTop: selector ? document.querySelector(selector).scrollTop : scrollY, pageY: scrollY, url: location.href, selectedPiece: document.body.dataset.piece }), selector);
 
-  if (included('touch')) for (const scroller of ['document', 'contents', 'art']) await runCase(`touch-stream-${scroller}`, { viewport: { width: 375, height: 667 }, touch: true, video: true }, async ({ page, result, shot }) => {
+  if (included('touch')) for (const scroller of ['document', 'index', 'art']) await runCase(`touch-stream-${scroller}`, { viewport: { width: 375, height: 667 }, touch: true, video: true }, async ({ page, result, shot }) => {
     const origin = 'http://127.0.0.1:4306';
     await load(page, `${origin}/writing/meditations`, result); injection(result, 'mobile');
     let selector = null;
-    if (scroller === 'contents') { await page.locator('.site-header [data-contents]').tap(); selector = '.contents'; }
+    if (scroller === 'index') { await page.locator('.reading-rail .all-writing').tap(); await page.waitForURL(url => url.pathname === '/' && url.hash === '#writing'); await page.locator('.writing-index').waitFor({ state: 'visible' }); }
     if (scroller === 'art') { await page.locator('.reader-opening-art').tap(); selector = '.art-dialog'; }
     if (selector) await page.locator(selector).waitFor({ state: 'visible' });
     const start = await safeTouchStart(page, selector); assert.ok(start, 'No non-interactive start region; do not silently substitute a click or wheel');
@@ -96,20 +97,21 @@ export async function runFaultCases({ included, runCase, load, output, normalize
   });
 
   if (!included('resilience')) return;
-  await runCase('storage-denied-contents-another-piece-return', { viewport: { width: 375, height: 667 }, touch: true, video: true }, async ({ page, result, shot }) => {
+  await runCase('storage-denied-all-writing-another-piece-return', { viewport: { width: 375, height: 667 }, touch: true, video: true }, async ({ page, result, shot }) => {
     const origin = 'http://127.0.0.1:4307';
     await load(page, `${origin}/writing/meditations`, result); injection(result, 'mobile');
-    await page.locator('.site-header [data-contents]').tap(); await page.locator('.contents').waitFor({ state: 'visible' }); await shot('contents');
+    assert.equal(await page.locator('[data-contents],dialog.contents').count(), 0);
     const first = await mobileReport(page, result, 'meditations-denial'); assert.ok(first.storage.installed && first.storage.failures > 0); await closeMobileReport(page);
-    await page.locator('.contents a.title-link[href="/writing/war"]').tap(); await page.waitForURL(url => url.pathname === '/writing/war');
+    await page.locator('.reading-rail .all-writing').tap(); await page.waitForURL(url => url.pathname === '/' && url.hash === '#writing'); await shot('writing-index');
+    await page.locator('.writing-index a.title-link[href="/writing/war"]').tap(); await page.waitForURL(url => url.pathname === '/writing/war');
     await page.waitForFunction(() => document.fonts.status === 'loaded');
     assert.equal(normalize(await page.locator('h1').innerText()), fixtures.find(item => item.slug === 'war').title); await shot('war');
     const second = await mobileReport(page, result, 'war-denial'); assert.ok(second.storage.installed && second.storage.failures > 0); await closeMobileReport(page);
-    await page.locator('.next-index').tap(); await page.waitForURL(url => url.pathname === '/'); await page.locator('.writing-index').waitFor({ state: 'visible' });
+    await page.locator('.reading-rail .all-writing').tap(); await page.waitForURL(url => url.pathname === '/'); await page.locator('.writing-index').waitFor({ state: 'visible' });
     assert.equal(await page.locator('.writing-index .title-link').count(), 4); await shot('returned-index');
     const final = await mobileReport(page, result, 'returned-index-denial'); assert.ok(final.storage.installed && final.storage.failures > 0);
     assert.equal(first.errors.length + second.errors.length + final.errors.length, 0);
-    result.observations.navigation = 'Contents → The Hidden War → Return to writing index completed under the installed getter-denial fixture; real browser privacy settings unchanged.';
+    result.observations.navigation = 'All writing → homepage index → The Hidden War → All writing completed under the installed getter-denial fixture; real browser privacy settings unchanged.';
   });
 
   for (const width of [390, 620, 621]) await runCase(`no-javascript-search-${width}`, { viewport: { width, height: 844 }, javascript: false }, async ({ page, result, shot }) => {
@@ -146,7 +148,7 @@ export async function runFaultCases({ included, runCase, load, output, normalize
   // separate cases deliberately exercise those URLs and audit the product modal.
   for (const width of [390, 1280]) for (const [port, profile] of [[4290, 'control'], [4293, 'large-art-fail'], [4294, 'all-art-fail']]) await runCase(`fault-art-${profile}-${width}`, { viewport: { width, height: 844 }, touch: width === 390, video: true }, async ({ page, result, shot }) => {
     await load(page, `http://127.0.0.1:${port}/?__review_a11y=manual`, result); injection(result, 'resource');
-    await page.locator('.writing-index [data-preview="0"]').click(); const panel = page.locator('[data-passage="0"]'); await panel.waitFor({ state: 'visible' });
+    await selectIndexPiece(page, 0); const panel = page.locator('[data-passage="0"]'); await panel.waitFor({ state: 'visible' });
     await panel.locator('[data-look]').click(); const detail = page.locator('.art-dialog section:not([hidden])'); await detail.waitFor({ state: 'visible' });
     await page.waitForFunction(() => [...document.querySelectorAll('.art-dialog section:not([hidden]) svg.material-print')].every(svg => ['ready', 'failed'].includes(svg.dataset.artState)));
     await page.waitForLoadState('networkidle', { timeout: 10000 }); await shot('art-fallback');

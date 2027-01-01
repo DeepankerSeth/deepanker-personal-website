@@ -34,6 +34,7 @@ async function fetchHtml(route, snippets) {
     const html = await response.text();
     for (const snippet of snippets)
         assert(html.includes(snippet), `${route} is missing ${snippet}`);
+    assert(!html.includes('data-contents') && !html.includes('class="contents"'), `${route}: removed Contents interface remains`);
     console.log(`Smoke OK: ${route}`);
     return html;
 }
@@ -50,11 +51,13 @@ try {
             stream.on('data', chunk => { output = (output + chunk).slice(-16000); });
     }
     await waitForServer();
-    const home = await fetchHtml('/', ['Here I write when a thought has ripened enough to ask for form.', 'The writing']);
-    const archive = await fetchHtml('/writing', ['The archive', 'Search the writing']);
+    const home = await fetchHtml('/', ['Essays and poetry by Deepanker Seth.', 'The writing']);
+    const archive = await fetchHtml('/writing', ['Essays and poetry by Deepanker Seth.', 'The archive', 'Search the writing']);
+    for (const html of [home, archive])
+        assert(/Essays (?:&|&amp;) poetry/.test(html), 'Collection is missing its Essays & poetry introduction');
     const slug = (home + archive).match(/href="\/writing\/([^"'?#/<>]+)/)?.[1];
     assert(slug, 'No published piece found. Run npm run setup:local in a fresh checkout first.');
-    await fetchHtml(`/writing/${slug}`, ['data-essay-prose', 'aria-label="Reading controls"', 'data-contents', 'Return to the writing index', 'href="/#writing"', 'min read']);
+    await fetchHtml(`/writing/${slug}`, ['data-essay-prose', 'aria-label="Reading controls"', 'class="all-writing"', 'All writing', 'href="/#writing"', 'min read']);
     await redirect('/classic?q=attention', '/?q=attention');
     await redirect('/classic/writing?q=attention&tag=Thought', '/writing?q=attention&tag=Thought');
     await redirect(`/classic/writing/${slug}?passage=p-check`, `/writing/${slug}?passage=p-check`);

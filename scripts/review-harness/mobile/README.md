@@ -20,7 +20,7 @@ Request logs omit bodies, query strings, cookies and authentication headers. Man
 
 ## Continuous touch movement
 
-Use 4306 with real browser touch emulation or available physical hardware. A narrow mouse viewport is not touch. Make a continuous swipe away from navigation links and observe the intended scrolling. Record separate document, Contents and artwork-dialog journeys, including start/end states and absence of accidental navigation.
+Use 4306 with real browser touch emulation or available physical hardware. A narrow mouse viewport is not touch. Make a continuous swipe away from navigation links and observe the intended scrolling. Record separate essay, homepage-index and artwork-dialog journeys, including start/end states and absence of accidental navigation.
 
 Open **QA: touch**, or press **Alt+Shift+M** when a product dialog makes the button inert. Measurements freeze before the QA modal appears. Download the JSON and preserve the rendered movement evidence before navigating or reloading. Verify trusted `touchmove` events with changing coordinates, subsequent movement of the intended scroller, pointer cancellation/focus ordering and no unintended click. A trusted scroll event alone is insufficient: programmatic or focus scrolling can also be trusted. A truncated event buffer cannot establish a complete gesture; dropped records are counted.
 

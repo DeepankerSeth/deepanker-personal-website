@@ -1,4 +1,4 @@
-import { isLongTitle, isPoetry } from '../../site/literary/typography';
+import { isLongTitle } from '../../site/literary/typography';
 
 // This frame renders unsaved writing through the publication renderer. It
 // never saves a draft; keyboard Save is an explicit request to its parent.
@@ -7,7 +7,6 @@ let controller: AbortController | undefined;
 const status = document.querySelector<HTMLElement>('[data-preview-status]')!;
 const title = document.querySelector<HTMLElement>('[data-preview-title]')!;
 const header = document.querySelector<HTMLElement>('.reading-header');
-const kind = document.querySelector<HTMLElement>('[data-preview-kind]');
 const minutes = document.querySelector<HTMLElement>('[data-preview-minutes]')!;
 const prose = document.querySelector<HTMLElement>('[data-essay-prose]')!;
 
@@ -54,7 +53,6 @@ async function updatePreview(event: MessageEvent) {
     title.textContent = nextTitle;
     title.classList.toggle('long-title', isLongTitle(nextTitle));
     header?.classList.toggle('long-title', isLongTitle(nextTitle));
-    if (kind) kind.textContent = isPoetry(result.renderedHtml) ? 'Poem' : 'Essay';
     minutes.textContent = `${result.readingMinutes} min read`;
     prose.innerHTML = result.renderedHtml;
     status.textContent = 'Private preview · nothing here is saved or published';

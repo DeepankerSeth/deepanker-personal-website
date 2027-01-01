@@ -19,7 +19,7 @@ const deferred = () => {
 const response = (status, value) => ({ status, ok: status >= 200 && status < 300, json: async () => value });
 
 function boot() {
-  const selectors = ['[data-preview-status]', '[data-preview-title]', '.reading-header', '[data-preview-kind]', '[data-preview-minutes]', '[data-essay-prose]'];
+  const selectors = ['[data-preview-status]', '[data-preview-title]', '.reading-header', '[data-preview-minutes]', '[data-essay-prose]'];
   const controls = new Map(selectors.map(selector => {
     const classes = new Set();
     return [selector, {
@@ -69,9 +69,9 @@ test('preview accepts only its same-origin parent and forwards Save without savi
   assert.equal(frame.calls.length, 0, 'The preview has no writing or publication request.');
 });
 
-test('dynamic preview applies the public long-title and poetry rules in both directions', async () => {
+test('dynamic preview updates long titles and reading time while preserving verse markup', async () => {
   const frame = boot();
-  for (const [length, breaks, long, kind] of [[40, 7, false, 'Essay'], [41, 8, true, 'Poem'], [12, 0, false, 'Essay']]) {
+  for (const [length, breaks, long] of [[40, 7, false], [41, 8, true], [12, 0, false]]) {
     const document = { title: 'T'.repeat(length), content: '\uFEFFUntouched\r\nsource' };
     const html = `<p>${'Line<br>'.repeat(breaks)}Last line</p>`;
     const pending = frame.send(document);
@@ -84,7 +84,6 @@ test('dynamic preview applies the public long-title and poetry rules in both dir
     for (const selector of ['[data-preview-title]', '.reading-header']) {
       assert.equal(frame.controls.get(selector).classList.contains('long-title'), long);
     }
-    assert.equal(frame.controls.get('[data-preview-kind]').textContent, kind);
     assert.equal(frame.controls.get('[data-preview-title]').textContent, document.title);
     assert.equal(frame.controls.get('[data-preview-minutes]').textContent, '3 min read');
     assert.equal(frame.controls.get('[data-essay-prose]').innerHTML, html);

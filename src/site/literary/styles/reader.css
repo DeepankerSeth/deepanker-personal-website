@@ -86,18 +86,13 @@
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 12px 25px;
+  gap: 6px 24px;
   margin: 0 0 22px;
   color: var(--muted);
   font: 12px/1.5 var(--ui, 'Hanken Grotesk', sans-serif);
 }
-.reader .essay-ordinal {
-  color: var(--accent);
-  font-size: 11px;
-}
-.reader .essay-ordinal > span,
-.reader .essay-byline > span {
-  margin-inline: 5px;
+.reader .essay-meta > * {
+  white-space: nowrap;
 }
 .reader .essay-title {
   font: 500 clamp(65px, 6.9vw, 96px)/.99 var(--display, 'Bricolage', sans-serif);
@@ -123,7 +118,7 @@
   padding-top: 9px;
   font: 12px/1.4 var(--ui, 'Hanken Grotesk', sans-serif);
 }
-.reader .contents-control,
+.reader .all-writing,
 .reader .reading-rail > .save-place,
 .reader .preferences > summary {
   display: flex;
@@ -132,11 +127,6 @@
   padding: 9px 0;
   font: inherit;
   text-decoration: none;
-}
-.reader .contents-control span {
-  margin-left: 9px;
-  color: var(--accent);
-  font-size: 10px;
 }
 .reader .save-place {
   gap: 7px;
@@ -233,14 +223,6 @@
   padding-left: 0;
   font-size: 11px;
   text-align: left;
-}
-.reader .direct-index {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  margin-top: 8px;
-  font-size: 11px;
-  text-decoration: none;
 }
 .reader .save-status {
   color: var(--accent);
@@ -457,13 +439,9 @@
     grid-column: 2;
     grid-row: 1;
     align-self: center;
-    display: grid;
-    gap: 7px;
+    gap: 6px 16px;
     margin: 0;
     font-size: 11px;
-  }
-  .reader .essay-ordinal {
-    font-size: 10px;
   }
   .reader .essay-title {
     grid-column: 1 / -1;
@@ -497,7 +475,7 @@
     background: var(--paper);
     border-top: 1px solid var(--line);
   }
-  .reader .reading-rail > .contents-control,
+  .reader .reading-rail > .all-writing,
   .reader .reading-rail > .save-place,
   .reader .reading-rail .preferences > summary {
     justify-content: center;
@@ -541,8 +519,7 @@
   .reader .preference-body > p {
     margin-top: 15px;
   }
-  .reader .saved-place-actions button,
-  .reader .direct-index {
+  .reader .saved-place-actions button {
     font-size: 12px;
   }
   .reader .save-status {
@@ -600,9 +577,6 @@
   }
   .reader .essay-title {
     font-size: 43px;
-  }
-  .reader .essay-byline {
-    max-width: 150px;
   }
   .reader .reading-rail {
     gap: 0 5px;

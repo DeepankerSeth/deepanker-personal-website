@@ -1,0 +1,10 @@
+---
+import MaterialArt from './MaterialArt.astro';
+import { contextUrl, type LiteraryPost } from './data';
+import { artworks } from './artworks';
+interface Props {
+    posts: LiteraryPost[];
+}
+const { posts } = Astro.props;
+---
+<dialog class="art-dialog" aria-labelledby="art-dialog-title"><div class="dialog-bar"><h2 id="art-dialog-title">A closer look</h2><button data-close-art aria-label="Close illustration">Close ×</button></div>{posts.map((p,i)=>p.art!==null&&<section data-art-detail={i} hidden data-reading={p.initialReading}><div class="detail-art" data-detail-piece={p.art}><div class="detail-window"><MaterialArt piece={p.art} prefix={`detail-${i}`}/></div><button type="button" data-study-detail aria-pressed="false">Study a detail +</button></div><div class="detail-caption"><span class="eyebrow">An interpretation of {p.title}</span><h3>{artworks[p.art].title}</h3><blockquote data-quote>{p.excerpt}</blockquote><div class="passage-actions"><a data-context href={contextUrl(p)}>Read in context ↗</a></div><p class="art-note">{artworks[p.art].note}</p></div></section>)}</dialog>
